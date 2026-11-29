@@ -16,6 +16,13 @@ export class AddressesService {
     private readonly addressRepository: Repository<AddressEntity>,
     private readonly authorizationService: AuthorizationService,
   ) {}
+
+  /**
+   * Creates a new address for the given user
+   * @param createAddressDto The address data to create
+   * @param user The user to create the address for
+   * @returns The created address
+   */
   public async create(createAddressDto: CreateAddressDto, user: UserEntity) {
     const address = this.addressRepository.create({
       ...createAddressDto,
@@ -29,6 +36,12 @@ export class AddressesService {
     return savedAddress;
   }
 
+  /**
+   * Makes the given address the default address for the given user
+   * @param userId The user ID
+   * @param addressId The address ID
+   * @returns The result of the update operation
+   */
   private async makeDefault(userId: string, addressId: string) {
     const result = await this.addressRepository.update(
       { userId, id: Not(addressId) },
@@ -37,10 +50,20 @@ export class AddressesService {
     return result;
   }
 
+  /**
+   * Finds all addresses for the given user
+   * @param user The user to find addresses for
+   * @returns The addresses
+   */
   public async findMyAddresses(user: UserEntity) {
     return await this.addressRepository.find({ where: { userId: user.id } });
   }
 
+  /**
+   * Finds all addresses with optional filtering
+   * @param query The query parameters
+   * @returns The addresses
+   */
   public async findAll(query: AddressesQueryDto) {
     const {
       page = 1,
@@ -60,6 +83,12 @@ export class AddressesService {
     return await this.addressRepository.find(options);
   }
 
+  /**
+   * Finds a single address by ID
+   * @param id The address ID
+   * @param user The user to authorize
+   * @returns The address
+   */
   public async findOne(id: string, user: UserEntity) {
     const address = await this.addressRepository.findOne({ where: { id } });
     await this.authorizationService.authorize(
@@ -74,6 +103,13 @@ export class AddressesService {
     return address;
   }
 
+  /**
+   * Updates an address
+   * @param id The address ID
+   * @param updateAddressDto The update data
+   * @param user The user to authorize
+   * @returns The updated address
+   */
   public async update(
     id: string,
     updateAddressDto: UpdateAddressDto,
@@ -99,7 +135,20 @@ export class AddressesService {
     });
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} address`;
+  /**
+   * Removes an address
+   * @param id The address ID
+   * @param user The user to authorize
+   * @returns The removed address
+   */
+  async remove(id: string, user: UserEntity) {
+    const address = await this.findOne(id, user);
+    await this.authorizationService.authorize(
+      AddressesPolicy,
+      'delete',
+      user,
+      address,
+    );
+    return await this.addressRepository.remove(address);
   }
 }

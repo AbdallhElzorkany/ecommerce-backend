@@ -65,8 +65,12 @@ export class AddressesController {
     return this.addressesService.update(id, updateAddressDto, user);
   }
 
+  @Can.Anyone()
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.addressesService.remove(+id);
+  remove(
+    @CurrentUser() user: UserEntity,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.addressesService.remove(id, user);
   }
 }
