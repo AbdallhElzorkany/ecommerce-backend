@@ -6,12 +6,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { AddressEntity } from './entities/address.entity.js';
 import { FindManyOptions, Not, Repository } from 'typeorm';
 import { AddressesQueryDto } from './dto/addresses-query.dto.js';
+import { AuthorizationService } from '@nestjs/authorization';
+import { AddressesPolicy } from './addresses.policy.js';
 
 @Injectable()
 export class AddressesService {
   constructor(
     @InjectRepository(AddressEntity)
     private readonly addressRepository: Repository<AddressEntity>,
+    private readonly authorizationService: AuthorizationService,
   ) {}
   public async create(createAddressDto: CreateAddressDto, user: UserEntity) {
     const address = this.addressRepository.create({
@@ -57,8 +60,18 @@ export class AddressesService {
     return await this.addressRepository.find(options);
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} address`;
+  async findOne(id: string, user: UserEntity) {
+    const address = await this.addressRepository.findOne({ where: { id } });
+    await this.authorizationService.authorize(
+      AddressesPolicy,
+      'view',
+      user,
+      address!,
+    );
+    if (!address) {
+      throw new InternalServerErrorException('Address not found');
+    }
+    return address;
   }
 
   update(id: number, updateAddressDto: UpdateAddressDto) {

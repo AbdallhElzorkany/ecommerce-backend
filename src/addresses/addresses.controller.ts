@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   Query,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { AddressesService } from './addresses.service.js';
 import { CreateAddressDto } from './dto/create-address.dto.js';
@@ -45,9 +46,13 @@ export class AddressesController {
     return this.addressesService.findAll(query);
   }
 
+  @Can.Anyone()
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.addressesService.findOne(+id);
+  findOne(
+    @CurrentUser() user: UserEntity,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.addressesService.findOne(id, user);
   }
 
   @Patch(':id')
