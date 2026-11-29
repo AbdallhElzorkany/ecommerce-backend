@@ -18,6 +18,7 @@ import { CategoriesModule } from './categories/categories.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { CartModule } from './cart/cart.module.js';
+import { AddressesModule } from './addresses/addresses.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -37,6 +38,7 @@ import { CartModule } from './cart/cart.module.js';
     ProductsModule,
     ReviewsModule,
     CartModule,
+    AddressesModule,
   ],
   controllers: [],
   providers: [
