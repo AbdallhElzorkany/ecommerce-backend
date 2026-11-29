@@ -18,7 +18,7 @@ export class AddressesPolicy implements PolicyBefore<UserEntity> {
     return user?.id === address.userId;
   }
 
-  viewAllMine(user: UserEntity | null) {
+  viewMyAddresses(user: UserEntity | null) {
     return !!user;
   }
 

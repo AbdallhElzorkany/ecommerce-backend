@@ -33,6 +33,10 @@ export class AddressesService {
     return result;
   }
 
+  findMyAddresses(user: UserEntity) {
+    return this.addressRepository.find({ where: { userId: user.id } });
+  }
+
   findAll() {
     return `This action returns all addresses`;
   }
@@ -50,5 +54,4 @@ export class AddressesService {
   }
 }
 // give me commit message
-// feat: implement address management endpoints
-
+// feat: implement address management endpoints with validation and default address handling

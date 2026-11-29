@@ -31,6 +31,12 @@ export class AddressesController {
     return this.addressesService.create(createAddressDto, user);
   }
 
+  @Can(AddressesPolicy, 'viewMyAddresses')
+  @Get('my-addresses')
+  findMyAddresses(@CurrentUser() user: UserEntity) {
+    return this.addressesService.findMyAddresses(user);
+  }
+
   @Get()
   findAll() {
     return this.addressesService.findAll();
