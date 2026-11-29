@@ -1,9 +1,11 @@
 import {
   Column,
+  CreateDateColumn,
   Entity,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 import { UserEntity } from '../../users/entities/user.entity.js';
 
@@ -33,4 +35,10 @@ export class AddressEntity {
   @ManyToOne(() => UserEntity, { onDelete: 'CASCADE', eager: false })
   @JoinColumn({ name: 'userId' })
   user: UserEntity;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ type: 'timestamptz' })
+  updatedAt: Date;
 }

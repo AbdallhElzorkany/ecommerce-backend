@@ -4,7 +4,8 @@ import { UpdateAddressDto } from './dto/update-address.dto.js';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AddressEntity } from './entities/address.entity.js';
-import { Not, Repository } from 'typeorm';
+import { FindManyOptions, Not, Repository } from 'typeorm';
+import { AddressesQueryDto } from './dto/addresses-query.dto.js';
 
 @Injectable()
 export class AddressesService {
@@ -33,12 +34,27 @@ export class AddressesService {
     return result;
   }
 
-  findMyAddresses(user: UserEntity) {
-    return this.addressRepository.find({ where: { userId: user.id } });
+  public async findMyAddresses(user: UserEntity) {
+    return await this.addressRepository.find({ where: { userId: user.id } });
   }
 
-  findAll() {
-    return `This action returns all addresses`;
+  public async findAll(query: AddressesQueryDto) {
+    const {
+      page = 1,
+      limit = 10,
+      userId,
+      sortBy = 'createdAt',
+      sortOrder = 'DESC',
+    } = query;
+    const options: FindManyOptions<AddressEntity> = {
+      where: userId ? { userId } : {},
+      skip: (page - 1) * limit,
+      take: limit,
+      order: {
+        [sortBy]: sortOrder,
+      },
+    };
+    return await this.addressRepository.find(options);
   }
 
   findOne(id: number) {
@@ -53,5 +69,3 @@ export class AddressesService {
     return `This action removes a #${id} address`;
   }
 }
-// give me commit message
-// feat: implement address management endpoints with validation and default address handling

@@ -5,26 +5,32 @@ import {
   IsString,
   Length,
 } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class UpdateAddressDto {
+  @ApiProperty({ description: 'Street address', required: false })
   @IsOptional()
   @IsString()
   street?: string;
 
+  @ApiProperty({ description: 'City', required: false })
   @Length(2, 100)
   @IsOptional()
   @IsString()
   city?: string;
 
+  @ApiProperty({ description: 'Governorate', required: false })
   @Length(2, 100)
   @IsOptional()
   @IsString()
   governorate?: string;
 
+  @ApiProperty({ description: 'Postal code', required: false })
   @IsOptional()
   @IsInt()
   postalCode?: number;
 
+  @ApiProperty({ description: 'Is default address', required: false })
   @IsOptional()
   @IsBoolean()
   isDefault?: boolean;

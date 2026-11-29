@@ -6,6 +6,7 @@ import {
   Patch,
   Param,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { AddressesService } from './addresses.service.js';
 import { CreateAddressDto } from './dto/create-address.dto.js';
@@ -15,6 +16,7 @@ import { AddressesPolicy } from './addresses.policy.js';
 import { Can } from '@nestjs/authorization';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { ApiSecurity } from '@nestjs/swagger';
+import { AddressesQueryDto } from './dto/addresses-query.dto.js';
 
 @ApiSecurity('bearer')
 @Authenticate()
@@ -37,9 +39,10 @@ export class AddressesController {
     return this.addressesService.findMyAddresses(user);
   }
 
+  @Can(AddressesPolicy, 'viewAll')
   @Get()
-  findAll() {
-    return this.addressesService.findAll();
+  findAll(@Query() query: AddressesQueryDto) {
+    return this.addressesService.findAll(query);
   }
 
   @Get(':id')
