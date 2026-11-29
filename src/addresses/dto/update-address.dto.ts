@@ -19,11 +19,6 @@ export class UpdateAddressDto {
   @Length(2, 100)
   @IsOptional()
   @IsString()
-  state?: string;
-
-  @Length(2, 100)
-  @IsOptional()
-  @IsString()
   governorate?: string;
 
   @IsOptional()

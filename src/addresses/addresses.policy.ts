@@ -34,5 +34,3 @@ export class AddressesPolicy implements PolicyBefore<UserEntity> {
     return user?.id === address.userId;
   }
 }
-// give me commit message for this file
-

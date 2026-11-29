@@ -1,11 +1,36 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { CreateAddressDto } from './dto/create-address.dto.js';
 import { UpdateAddressDto } from './dto/update-address.dto.js';
+import { UserEntity } from '../users/entities/user.entity.js';
+import { InjectRepository } from '@nestjs/typeorm';
+import { AddressEntity } from './entities/address.entity.js';
+import { Not, Repository } from 'typeorm';
 
 @Injectable()
 export class AddressesService {
-  create(createAddressDto: CreateAddressDto) {
-    return 'This action adds a new address';
+  constructor(
+    @InjectRepository(AddressEntity)
+    private readonly addressRepository: Repository<AddressEntity>,
+  ) {}
+  public async create(createAddressDto: CreateAddressDto, user: UserEntity) {
+    const address = this.addressRepository.create({
+      ...createAddressDto,
+      user,
+    });
+    const { user: _, ...savedAddress } =
+      await this.addressRepository.save(address);
+    if (createAddressDto.isDefault === true) {
+      await this.makeDefault(user.id, savedAddress.id);
+    }
+    return savedAddress;
+  }
+
+  private async makeDefault(userId: string, addressId: string) {
+    const result = await this.addressRepository.update(
+      { userId, id: Not(addressId) },
+      { isDefault: false },
+    );
+    return result;
   }
 
   findAll() {
@@ -24,3 +49,6 @@ export class AddressesService {
     return `This action removes a #${id} address`;
   }
 }
+// give me commit message
+// feat: implement address management endpoints
+

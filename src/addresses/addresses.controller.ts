@@ -1,15 +1,34 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+} from '@nestjs/common';
 import { AddressesService } from './addresses.service.js';
 import { CreateAddressDto } from './dto/create-address.dto.js';
 import { UpdateAddressDto } from './dto/update-address.dto.js';
+import { Authenticate, CurrentUser } from '@nestjs/authentication';
+import { AddressesPolicy } from './addresses.policy.js';
+import { Can } from '@nestjs/authorization';
+import { UserEntity } from '../users/entities/user.entity.js';
+import { ApiSecurity } from '@nestjs/swagger';
 
+@ApiSecurity('bearer')
+@Authenticate()
 @Controller('addresses')
 export class AddressesController {
   constructor(private readonly addressesService: AddressesService) {}
 
+  @Can(AddressesPolicy, 'create')
   @Post()
-  create(@Body() createAddressDto: CreateAddressDto) {
-    return this.addressesService.create(createAddressDto);
+  create(
+    @CurrentUser() user: UserEntity,
+    @Body() createAddressDto: CreateAddressDto,
+  ) {
+    return this.addressesService.create(createAddressDto, user);
   }
 
   @Get()

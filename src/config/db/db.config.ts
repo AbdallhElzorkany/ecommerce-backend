@@ -8,6 +8,7 @@ import { ProductEntity } from '../../products/entities/product.entity.js';
 import { ReviewEntity } from '../../reviews/entities/review.entity.js';
 import { CartEntity } from '../../cart/entities/cart.entity.js';
 import { CartItemEntity } from '../../cart/entities/cart-item.entity.js';
+import { AddressEntity } from '../../addresses/entities/address.entity.js';
 
 export const dbOptions: TypeOrmModuleAsyncOptions = {
   inject: [ConfigService],
@@ -25,6 +26,7 @@ export const dbOptions: TypeOrmModuleAsyncOptions = {
         ReviewEntity,
         CartEntity,
         CartItemEntity,
+        AddressEntity,
       ],
       synchronize: true,
     };
