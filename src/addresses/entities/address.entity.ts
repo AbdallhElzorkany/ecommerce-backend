@@ -1,4 +1,10 @@
-import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { UserEntity } from '../../users/entities/user.entity.js';
 
 @Entity('Addresses')
@@ -21,6 +27,10 @@ export class AddressEntity {
   @Column({ default: false })
   isDefault: boolean;
 
-  @ManyToOne(() => UserEntity)
+  @Column({ type: 'uuid' })
+  userId: string;
+
+  @ManyToOne(() => UserEntity, { onDelete: 'CASCADE', eager: false })
+  @JoinColumn({ name: 'userId' })
   user: UserEntity;
 }
