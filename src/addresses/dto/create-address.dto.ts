@@ -1,8 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsNotEmpty, IsString, Length } from 'class-validator';
+import { IsBoolean,  IsNotEmpty, IsString, Length } from 'class-validator';
 
 export class CreateAddressDto {
   @ApiProperty({ description: 'Street address' })
+  @Length(5, 150)
   @IsNotEmpty()
   @IsString()
   street: string;
@@ -20,9 +21,10 @@ export class CreateAddressDto {
   governorate: string;
 
   @ApiProperty({ description: 'Postal code' })
+  @Length(5, 30)
   @IsNotEmpty()
-  @IsInt()
-  postalCode: number;
+  @IsString()
+  postalCode: string;
 
   @ApiProperty({ description: 'Is default address' })
   @IsNotEmpty()

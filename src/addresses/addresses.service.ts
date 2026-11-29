@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { CreateAddressDto } from './dto/create-address.dto.js';
 import { UpdateAddressDto } from './dto/update-address.dto.js';
 import { UserEntity } from '../users/entities/user.entity.js';
@@ -80,7 +80,9 @@ export class AddressesService {
         [sortBy]: sortOrder,
       },
     };
-    return await this.addressRepository.find(options);
+    const addresses = await this.addressRepository.find(options);
+    const total = await this.addressRepository.count({ where: options.where });
+    return { page, totalPages: Math.ceil(total / limit), total, addresses };
   }
 
   /**
@@ -91,15 +93,15 @@ export class AddressesService {
    */
   public async findOne(id: string, user: UserEntity) {
     const address = await this.addressRepository.findOne({ where: { id } });
+    if (!address) {
+      throw new NotFoundException('Address not found');
+    }
     await this.authorizationService.authorize(
       AddressesPolicy,
       'view',
       user,
-      address!,
+      address,
     );
-    if (!address) {
-      throw new InternalServerErrorException('Address not found');
-    }
     return address;
   }
 

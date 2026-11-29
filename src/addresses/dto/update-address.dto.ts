@@ -1,6 +1,5 @@
 import {
   IsBoolean,
-  IsInt,
   IsOptional,
   IsString,
   Length,
@@ -9,6 +8,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class UpdateAddressDto {
   @ApiProperty({ description: 'Street address', required: false })
+  @Length(5, 150)
   @IsOptional()
   @IsString()
   street?: string;
@@ -26,9 +26,10 @@ export class UpdateAddressDto {
   governorate?: string;
 
   @ApiProperty({ description: 'Postal code', required: false })
+  @Length(5, 30)
   @IsOptional()
-  @IsInt()
-  postalCode?: number;
+  @IsString()
+  postalCode?: string;
 
   @ApiProperty({ description: 'Is default address', required: false })
   @IsOptional()

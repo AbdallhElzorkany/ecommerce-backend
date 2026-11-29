@@ -23,8 +23,8 @@ export class AddressEntity {
   @Column()
   governorate: string;
 
-  @Column({ type: 'int' })
-  postalCode: number;
+  @Column()
+  postalCode: string;
 
   @Column({ default: false })
   isDefault: boolean;
