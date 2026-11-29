@@ -55,9 +55,14 @@ export class AddressesController {
     return this.addressesService.findOne(id, user);
   }
 
+  @Can.Anyone()
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateAddressDto: UpdateAddressDto) {
-    return this.addressesService.update(+id, updateAddressDto);
+  update(
+    @CurrentUser() user: UserEntity,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() updateAddressDto: UpdateAddressDto,
+  ) {
+    return this.addressesService.update(id, updateAddressDto, user);
   }
 
   @Delete(':id')

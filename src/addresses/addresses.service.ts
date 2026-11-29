@@ -60,7 +60,7 @@ export class AddressesService {
     return await this.addressRepository.find(options);
   }
 
-  async findOne(id: string, user: UserEntity) {
+  public async findOne(id: string, user: UserEntity) {
     const address = await this.addressRepository.findOne({ where: { id } });
     await this.authorizationService.authorize(
       AddressesPolicy,
@@ -74,8 +74,29 @@ export class AddressesService {
     return address;
   }
 
-  update(id: number, updateAddressDto: UpdateAddressDto) {
-    return `This action updates a #${id} address`;
+  public async update(
+    id: string,
+    updateAddressDto: UpdateAddressDto,
+    user: UserEntity,
+  ) {
+    const foundAddress = await this.findOne(id, user);
+    await this.authorizationService.authorize(
+      AddressesPolicy,
+      'update',
+      user,
+      foundAddress,
+    );
+    if (updateAddressDto.isDefault === true) {
+      await this.makeDefault(user.id, foundAddress.id);
+    }
+    return await this.addressRepository.save({
+      ...foundAddress,
+      street: updateAddressDto.street ?? foundAddress.street,
+      city: updateAddressDto.city ?? foundAddress.city,
+      governorate: updateAddressDto.governorate ?? foundAddress.governorate,
+      postalCode: updateAddressDto.postalCode ?? foundAddress.postalCode,
+      isDefault: updateAddressDto.isDefault ?? foundAddress.isDefault,
+    });
   }
 
   remove(id: number) {
