@@ -87,7 +87,7 @@ export class AddressesService {
       foundAddress,
     );
     if (updateAddressDto.isDefault === true) {
-      await this.makeDefault(user.id, foundAddress.id);
+      await this.makeDefault(foundAddress.userId, foundAddress.id);
     }
     return await this.addressRepository.save({
       ...foundAddress,
