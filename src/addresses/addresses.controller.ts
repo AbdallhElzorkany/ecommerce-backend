@@ -21,7 +21,7 @@ import { AddressesQueryDto } from './dto/addresses-query.dto.js';
 
 @ApiSecurity('bearer')
 @Authenticate()
-@Controller('addresses')
+@Controller('v1/addresses')
 export class AddressesController {
   constructor(private readonly addressesService: AddressesService) {}
 
