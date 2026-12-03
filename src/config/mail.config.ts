@@ -6,7 +6,7 @@ import {
 } from '@nestjs/mail';
 import { join } from 'path';
 
-export const MailOptions: MailModuleAsyncOptions = {
+export const mailOptions: MailModuleAsyncOptions = {
   inject: [ConfigService],
   useFactory: (cfg: ConfigService) => ({
     transport: new SmtpTransport({

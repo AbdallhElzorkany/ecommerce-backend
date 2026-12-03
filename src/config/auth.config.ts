@@ -9,8 +9,9 @@ import { CategoriesPolicy } from '../categories/categories.policy.js';
 import { ProductsPolicy } from '../products/products.policy.js';
 import { ReviewsPolicy } from '../reviews/reviews.policy.js';
 import { AddressesPolicy } from '../addresses/addresses.policy.js';
+import { ProductsImagesPolicy } from '../products/products-images.policy.js';
 
-export const AuthenticationModuleOptions: AuthenticationModuleAsyncOptions = {
+export const authenticationModuleOptions: AuthenticationModuleAsyncOptions = {
   inject: [ConfigService],
   useFactory: (cfg: ConfigService) => {
     return {
@@ -36,5 +37,6 @@ export const authorizationModuleOptions: AuthorizationModuleAsyncOptions = {
     ProductsPolicy,
     ReviewsPolicy,
     AddressesPolicy,
+    ProductsImagesPolicy,
   ],
 };

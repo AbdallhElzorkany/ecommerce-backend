@@ -10,7 +10,7 @@ import {
   OneToMany,
 } from 'typeorm';
 import { CategoryEntity } from '../../categories/entities/category.entity.js';
-import { ReviewEntity } from '../../reviews/entities/review.entity.js';
+import { ProductImageEntity } from './product-image.entity.js';
 
 @Entity('products')
 export class ProductEntity {
@@ -50,4 +50,9 @@ export class ProductEntity {
     eager: true,
   })
   category: Relation<CategoryEntity>;
+
+  @OneToMany(() => ProductImageEntity, (image) => image.product, {
+    eager: true,
+  })
+  images: Relation<ProductImageEntity>[];
 }
