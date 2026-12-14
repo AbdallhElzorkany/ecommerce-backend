@@ -8,5 +8,6 @@ import { AddressEntity } from './entities/address.entity.js';
   imports: [TypeOrmModule.forFeature([AddressEntity])],
   controllers: [AddressesController],
   providers: [AddressesService],
+  exports: [AddressesService],
 })
 export class AddressesModule {}

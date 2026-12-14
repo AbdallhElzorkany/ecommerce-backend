@@ -107,22 +107,14 @@ export class ProductsService {
    * @throws InternalServerErrorException if the product could not be updated
    */
   public async update(id: string, updateProductDto: UpdateProductDto) {
-    const { categoryId, description, name, price, slug, stock } =
-      updateProductDto;
+    const { categoryId, ...productData } = updateProductDto;
     const product = await this.findOne(id);
     const category = categoryId
       ? await this.categoriesService.findOne(categoryId)
       : undefined;
     try {
-      const updatedProduct = await this.productsRepository.save({
-        ...product,
-        name: name ?? product.name,
-        description: description ?? product.description,
-        slug: slug ?? product.slug,
-        price: price ?? product.price,
-        stock: stock ?? product.stock,
-        category: category ?? product.category,
-      });
+      Object.assign(product, productData);
+      const updatedProduct = await this.productsRepository.save(product);
       return updatedProduct;
     } catch (error) {
       if (

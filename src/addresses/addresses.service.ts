@@ -127,14 +127,8 @@ export class AddressesService {
     if (updateAddressDto.isDefault === true) {
       await this.makeDefault(foundAddress.userId, foundAddress.id);
     }
-    return await this.addressRepository.save({
-      ...foundAddress,
-      street: updateAddressDto.street ?? foundAddress.street,
-      city: updateAddressDto.city ?? foundAddress.city,
-      governorate: updateAddressDto.governorate ?? foundAddress.governorate,
-      postalCode: updateAddressDto.postalCode ?? foundAddress.postalCode,
-      isDefault: updateAddressDto.isDefault ?? foundAddress.isDefault,
-    });
+    Object.assign(foundAddress, updateAddressDto);
+    return await this.addressRepository.save(foundAddress);
   }
 
   /**

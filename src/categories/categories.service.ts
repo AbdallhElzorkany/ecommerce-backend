@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateCategoryDto } from './dto/create-category.dto.js';
 import { UpdateCategoryDto } from './dto/update-category.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -95,12 +100,8 @@ export class CategoriesService {
     const category = await this.findOne(id);
 
     try {
-      const updatedCategory = await this.categoriesRepository.save({
-        ...category,
-        name: updateCategoryDto.name ?? category.name,
-        description: updateCategoryDto.description ?? category.description,
-        slug: updateCategoryDto.slug ?? category.slug,
-      });
+      Object.assign(category, updateCategoryDto);
+      const updatedCategory = await this.categoriesRepository.save(category);
       return updatedCategory;
     } catch (error) {
       if (

@@ -10,6 +10,9 @@ import { CartEntity } from '../../cart/entities/cart.entity.js';
 import { CartItemEntity } from '../../cart/entities/cart-item.entity.js';
 import { AddressEntity } from '../../addresses/entities/address.entity.js';
 import { ProductImageEntity } from '../../products/entities/product-image.entity.js';
+import { OrderEntity } from '../../orders/entities/order.entity.js';
+import { OrderItemEntity } from '../../orders/entities/order-item.entity.js';
+import { PaymentEntity } from '../../payments/entities/payment.entity.js';
 
 export const dbOptions: TypeOrmModuleAsyncOptions = {
   inject: [ConfigService],
@@ -29,6 +32,9 @@ export const dbOptions: TypeOrmModuleAsyncOptions = {
         CartEntity,
         CartItemEntity,
         AddressEntity,
+        OrderEntity,
+        OrderItemEntity,
+        PaymentEntity,
       ],
       synchronize: true,
     };

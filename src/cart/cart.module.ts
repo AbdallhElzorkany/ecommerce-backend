@@ -13,5 +13,6 @@ import { ProductsModule } from '../products/products.module.js';
   ],
   controllers: [CartController],
   providers: [CartService],
+  exports: [CartService],
 })
 export class CartModule {}

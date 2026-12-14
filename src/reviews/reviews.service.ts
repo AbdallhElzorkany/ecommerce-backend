@@ -152,11 +152,9 @@ export class ReviewsService {
       user,
       review,
     );
-    const updatedReview = await this.reviewsRepository.save({
-      ...review,
-      comment: updateReviewDto.comment ?? review.comment,
-      rating: updateReviewDto.rating ?? review.rating,
-    });
+
+    Object.assign(review, updateReviewDto);
+    const updatedReview = await this.reviewsRepository.save(review);
 
     if (updateReviewDto.rating !== undefined) {
       const { rating, reviewCount } = await this.recalculateRating(

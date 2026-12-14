@@ -120,11 +120,11 @@ export class UsersService {
     if (!isAllowed) {
       throw new ForbiddenException();
     }
-    const { password, ...updatedUser } = await this.userRepository.save({
-      ...foundUser,
-      fullname: updateUserDto.fullname ?? foundUser.fullname,
-      phoneNumber: updateUserDto.phoneNumber ?? foundUser.phoneNumber,
-    });
+
+    Object.assign(foundUser, updateUserDto);
+    const { password, ...updatedUser } = await this.userRepository.save(
+      foundUser,
+    );
     return updatedUser;
   }
 

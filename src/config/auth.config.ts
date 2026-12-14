@@ -10,6 +10,7 @@ import { ProductsPolicy } from '../products/products.policy.js';
 import { ReviewsPolicy } from '../reviews/reviews.policy.js';
 import { AddressesPolicy } from '../addresses/addresses.policy.js';
 import { ProductsImagesPolicy } from '../products/products-images.policy.js';
+import { OrdersPolicy } from '../orders/orders.policy.js';
 
 export const authenticationModuleOptions: AuthenticationModuleAsyncOptions = {
   inject: [ConfigService],
@@ -38,5 +39,6 @@ export const authorizationModuleOptions: AuthorizationModuleAsyncOptions = {
     ReviewsPolicy,
     AddressesPolicy,
     ProductsImagesPolicy,
+    OrdersPolicy,
   ],
 };
