@@ -6,10 +6,20 @@ import { OrderEntity } from './entities/order.entity.js';
 import { OrderItemEntity } from './entities/order-item.entity.js';
 import { CartModule } from '../cart/cart.module.js';
 import { AddressesModule } from '../addresses/addresses.module.js';
+import { IdempotencyKeyEntity } from './entities/idempotency-key.entity.js';
+import { TypeOrmIdempotencyStore } from './providers/idempotency.store.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([OrderEntity, OrderItemEntity]),CartModule,AddressesModule],
+  imports: [
+    TypeOrmModule.forFeature([
+      OrderEntity,
+      OrderItemEntity,
+      IdempotencyKeyEntity,
+    ]),
+    CartModule,
+    AddressesModule,
+  ],
   controllers: [OrdersController],
-  providers: [OrdersService],
+  providers: [OrdersService, TypeOrmIdempotencyStore],
 })
 export class OrdersModule {}

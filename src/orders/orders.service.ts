@@ -22,20 +22,16 @@ import { OrdersQueryDto } from './dto/orders-query.dto.js';
 import { AuthorizationService } from '@nestjs/authorization';
 import { OrdersPolicy } from './orders.policy.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
-import { ProductsService } from '../products/products.service.js';
 
 @Injectable()
 export class OrdersService {
   constructor(
     @InjectRepository(OrderEntity)
     private readonly ordersRepository: Repository<OrderEntity>,
-    @InjectRepository(OrderItemEntity)
-    private readonly orderItemsRepository: Repository<OrderItemEntity>,
     private readonly cartService: CartService,
     private readonly addressService: AddressesService,
     private readonly dataSource: DataSource,
     private readonly authorizationService: AuthorizationService,
-    private readonly productsService: ProductsService,
   ) {}
   public async checkout(user: UserEntity, checkoutDto: CheckoutDto) {
     const cart = await this.cartService.findCart(user);
@@ -131,7 +127,7 @@ export class OrdersService {
   public async findOne(id: string, user: UserEntity) {
     const order = await this.ordersRepository.findOne({
       where: { id },
-      relations: { payment: true, items: true },
+      relations: { payment: true, items: true, shippingAddress: true },
     });
     if (!order) {
       throw new NotFoundException('Order not found');
@@ -159,7 +155,7 @@ export class OrdersService {
       const items = order.items;
       await Promise.all(
         items.map(async (item) => {
-          this.dataSource
+          await this.dataSource
             .createQueryBuilder()
             .update(ProductEntity)
             .set({

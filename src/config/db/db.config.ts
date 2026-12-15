@@ -13,6 +13,7 @@ import { ProductImageEntity } from '../../products/entities/product-image.entity
 import { OrderEntity } from '../../orders/entities/order.entity.js';
 import { OrderItemEntity } from '../../orders/entities/order-item.entity.js';
 import { PaymentEntity } from '../../payments/entities/payment.entity.js';
+import { IdempotencyKeyEntity } from '../../orders/entities/idempotency-key.entity.js';
 
 export const dbOptions: TypeOrmModuleAsyncOptions = {
   inject: [ConfigService],
@@ -35,6 +36,7 @@ export const dbOptions: TypeOrmModuleAsyncOptions = {
         OrderEntity,
         OrderItemEntity,
         PaymentEntity,
+        IdempotencyKeyEntity,
       ],
       synchronize: true,
     };

@@ -1,5 +1,5 @@
-import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import { ClassSerializerInterceptor, Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { Module } from '@nestjs/common';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
@@ -33,7 +33,9 @@ import { PaymentsModule } from './payments/payments.module.js';
     TypeOrmModule.forRootAsync(dbOptions),
     MailModule.forRootAsync(mailOptions),
     StorageModule.forRootAsync(storageOptions),
-
+    IdempotencyModule.forRoot({
+      scope: (req: { user?: UserEntity }) => req.user?.id,
+    }),
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
@@ -52,10 +54,6 @@ import { PaymentsModule } from './payments/payments.module.js';
   ],
   controllers: [],
   providers: [
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: ClassSerializerInterceptor,
-    },
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
