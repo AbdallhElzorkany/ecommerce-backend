@@ -6,13 +6,14 @@ import {
 import {
   DataSource,
   FindManyOptions,
+  In,
   MoreThanOrEqual,
+  Not,
   Repository,
 } from 'typeorm';
 import { OrderEntity, OrderStatus } from './entities/order.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { OrderItemEntity } from './entities/order-item.entity.js';
-import { CartService } from '../cart/cart.service.js';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { CheckoutDto } from './dto/checkout.dto.js';
 import { AddressesService } from '../addresses/addresses.service.js';
@@ -22,28 +23,45 @@ import { OrdersQueryDto } from './dto/orders-query.dto.js';
 import { AuthorizationService } from '@nestjs/authorization';
 import { OrdersPolicy } from './orders.policy.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
+import { CartEntity } from '../cart/entities/cart.entity.js';
 
 @Injectable()
 export class OrdersService {
+  private readonly allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
+    [OrderStatus.PENDING]: [OrderStatus.CONFIRMED],
+    [OrderStatus.CONFIRMED]: [OrderStatus.SHIPPED],
+    [OrderStatus.SHIPPED]: [OrderStatus.DELIVERED],
+    [OrderStatus.DELIVERED]: [],
+    [OrderStatus.CANCELLED]: [],
+  };
+
   constructor(
     @InjectRepository(OrderEntity)
     private readonly ordersRepository: Repository<OrderEntity>,
-    private readonly cartService: CartService,
     private readonly addressService: AddressesService,
     private readonly dataSource: DataSource,
     private readonly authorizationService: AuthorizationService,
   ) {}
   public async checkout(user: UserEntity, checkoutDto: CheckoutDto) {
-    const cart = await this.cartService.findCart(user);
-    if (cart.items.length === 0) {
-      throw new BadRequestException('Cart is empty');
-    }
+
     const address = await this.addressService.findOne(
       checkoutDto.addressId,
       user,
     );
     await this.dataSource.transaction(async (manager) => {
-      // TODO: Create order
+      const cart = await manager.findOne(CartEntity, {
+        where: { user: { id: user.id } },
+        relations: {
+          items: {
+            product: true,
+          },
+        },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!cart || cart.items.length === 0) {
+        throw new BadRequestException('Cart is empty');
+      }
+      // Create order
       const order = manager.create(OrderEntity, {
         user,
         shippingAddress: address,
@@ -54,7 +72,7 @@ export class OrdersService {
         notes: checkoutDto.notes,
       });
       const savedOrder = await manager.save(OrderEntity, order);
-      // TODO: Create order items
+      // Create order items
       const orderItems = cart.items.map((item) => {
         return manager.create(OrderItemEntity, {
           order: savedOrder,
@@ -64,7 +82,7 @@ export class OrdersService {
         });
       });
       await manager.save(OrderItemEntity, orderItems);
-      // TODO: Update product stock
+      // Update product stock
       const updatedProducts = await Promise.all(
         cart.items.map((item) =>
           manager.update(
@@ -79,9 +97,9 @@ export class OrdersService {
           throw new BadRequestException('Product stock is not enough');
         }
       });
-      // TODO: Clear cart items
+      // Clear cart items
       await manager.delete(CartItemEntity, {
-        cart,
+        cart: { id: cart.id },
       });
     });
     return {
@@ -125,13 +143,7 @@ export class OrdersService {
   }
 
   public async findOne(id: string, user: UserEntity) {
-    const order = await this.ordersRepository.findOne({
-      where: { id },
-      relations: { payment: true, items: true, shippingAddress: true },
-    });
-    if (!order) {
-      throw new NotFoundException('Order not found');
-    }
+    const order = await this.findOrder(id);
     await this.authorizationService.authorize(
       OrdersPolicy,
       'view',
@@ -141,36 +153,83 @@ export class OrdersService {
     return order;
   }
 
-  public async update(id: string, user: UserEntity, dto: UpdateOrderDto) {
-    const order = await this.findOne(id, user);
+  public async update(id: string, dto: UpdateOrderDto) {
+    const order = await this.findOrder(id);
     if (
       order.status === OrderStatus.DELIVERED ||
       order.status === OrderStatus.CANCELLED
     ) {
       throw new BadRequestException(
-        'Order is already delivered or cancelled and cannot be updated',
+        `Order is ${order.status === OrderStatus.DELIVERED ? 'delivered' : 'cancelled'} and cannot be updated`,
       );
     }
     if (dto.status && dto.status === OrderStatus.CANCELLED) {
-      const items = order.items;
-      await Promise.all(
-        items.map(async (item) => {
-          await this.dataSource
-            .createQueryBuilder()
-            .update(ProductEntity)
-            .set({
-              stock: () => `stock + ${item.quantity}`,
-            })
-            .where('id = :id', { id: item.product.id })
-            .execute();
-        }),
+      throw new BadRequestException(
+        'Order cannot be cancelled through this endpoint. Use cancel endpoint instead',
       );
+    }
+    if (dto.status && dto.status !== order.status) {
+      const allowed = this.allowedTransitions[order.status];
+      if (!allowed.includes(dto.status)) {
+        throw new BadRequestException(
+          `Order cannot transition from ${order.status} to ${dto.status}`,
+        );
+      }
     }
     Object.assign(order, dto);
     const savedOrder = await this.ordersRepository.save(order);
     return {
-      message: `Order status updated to ${savedOrder.status} successfully`,
+      message: 'Order has been updated successfully',
       order: savedOrder,
     };
+  }
+
+  public async cancel(id: string) {
+    const order = await this.findOrder(id);
+    if (
+      order.status === OrderStatus.CANCELLED ||
+      order.status === OrderStatus.DELIVERED
+    ) {
+      throw new BadRequestException(
+        `Order is already ${order.status === OrderStatus.CANCELLED ? 'cancelled' : 'delivered'} and cannot be cancelled`,
+      );
+    }
+    await this.dataSource.transaction(async (manager) => {
+      const result = await manager.update(
+        OrderEntity,
+        {
+          id: order.id,
+          status: Not(In([OrderStatus.CANCELLED, OrderStatus.DELIVERED])),
+        },
+        { status: OrderStatus.CANCELLED },
+      );
+      if (result.affected !== 1)
+        throw new BadRequestException('Order could not be cancelled');
+      await Promise.all(
+        order.items.map((item) => {
+          return manager.update(
+            ProductEntity,
+            { id: item.product.id },
+            { stock: () => `stock + ${item.quantity}` },
+          );
+        }),
+      );
+    });
+    const updatedOrder = await this.findOrder(id);
+    return {
+      message: 'Order cancelled successfully',
+      order: updatedOrder,
+    };
+  }
+
+  private async findOrder(id: string) {
+    const order = await this.ordersRepository.findOne({
+      where: { id },
+      relations: { payment: true, items: true, shippingAddress: true },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+    return order;
   }
 }

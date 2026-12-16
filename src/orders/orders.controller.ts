@@ -17,7 +17,6 @@ import { Can } from '@nestjs/authorization';
 import { OrdersQueryDto } from './dto/orders-query.dto.js';
 import { OrdersPolicy } from './orders.policy.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
-import { OrderStatus } from './entities/order.entity.js';
 import { Idempotent } from '@nestjs/idempotency';
 import { ApiSecurity } from '@nestjs/swagger';
 
@@ -40,7 +39,7 @@ export class OrdersController {
     return this.ordersService.findAll(query);
   }
 
-  @Can.Anyone()
+  @Can(OrdersPolicy, 'viewMyOrders')
   @Get('my-orders')
   findMyOrders(@CurrentUser() user: UserEntity) {
     return this.ordersService.findMyOrders(user);
@@ -58,21 +57,17 @@ export class OrdersController {
   @Patch(':id')
   @Can(OrdersPolicy, 'update')
   update(
-    @CurrentUser() user: UserEntity,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateOrderDto,
   ) {
-    return this.ordersService.update(id, user, body);
+    return this.ordersService.update(id, body);
   }
 
-  @Delete(':id/cancel')
-  @Can(OrdersPolicy, 'update')
+  @Patch(':id/cancel')
+  @Can(OrdersPolicy, 'cancel')
   cancel(
-    @CurrentUser() user: UserEntity,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.ordersService.update(id, user, {
-      status: OrderStatus.CANCELLED,
-    });
+    return this.ordersService.cancel(id,);
   }
 }

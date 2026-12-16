@@ -6,6 +6,8 @@ export class UpdateOrderDto {
   @ApiProperty({
     enum: OrderStatus,
     example: OrderStatus.PENDING,
+    description:
+      'Order status (cannot be cancelled through this endpoint, use cancel endpoint instead). Valid transitions: PENDING->CONFIRMED, CONFIRMED->SHIPPED, SHIPPED->DELIVERED',
   })
   @IsEnum(OrderStatus)
   @IsOptional()

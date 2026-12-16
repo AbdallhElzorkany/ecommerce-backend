@@ -29,4 +29,8 @@ export class OrdersPolicy implements PolicyBefore<UserEntity> {
   update(_user: UserEntity | null) {
     return false;
   }
+
+  cancel(_user: UserEntity | null) {
+    return false;
+  }
 }
