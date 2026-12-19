@@ -26,6 +26,13 @@ export class CheckoutDto {
   addressId: string;
 
   @ApiProperty({
+    example: 'orders/:id',
+  })
+  @IsNotEmpty()
+  @IsString()
+  callbackRoute: string;
+
+  @ApiProperty({
     example: 'Order notes',
   })
   @Length(0, 500)

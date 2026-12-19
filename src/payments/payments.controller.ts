@@ -8,12 +8,6 @@ import { Public } from '@nestjs/authentication';
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
-  @Public()
-  @Post()
-  create(@Body() createPaymentDto: CreatePaymentDto) {
-    return this.paymentsService.create(createPaymentDto);
-  }
-
   @Get()
   findAll() {
     return this.paymentsService.findAll();

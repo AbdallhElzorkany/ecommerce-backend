@@ -2,13 +2,10 @@ import {
   Column,
   CreateDateColumn,
   Entity,
-  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
-  type Relation,
 } from 'typeorm';
 import { Exclude } from 'class-transformer';
-import { ReviewEntity } from '../../reviews/entities/review.entity.js';
 
 export enum UserRole {
   USER = 'user',

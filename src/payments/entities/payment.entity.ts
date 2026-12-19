@@ -16,6 +16,7 @@ export enum PaymentMethod {
 }
 
 export enum PaymentStatus {
+  INTENDED = 'intended',
   PENDING = 'pending',
   COMPLETED = 'completed',
   FAILED = 'failed',
@@ -27,26 +28,33 @@ export class PaymentEntity {
   id: string;
 
   @OneToOne(() => OrderEntity, (order) => order.payment)
-  @JoinColumn({ name: 'order_id' })
+  @JoinColumn({ name: 'orderId' })
   order: Relation<OrderEntity>;
 
   @Column({ type: 'uuid' })
   orderId: string;
 
-  @Column()
+  @Column({ type: 'integer' })
   amount: number;
 
-  @Column()
+  @Column({ type: 'varchar', length: 3, default: 'EGP' })
   currency: string;
 
-  @Column({ type: 'enum', enum: PaymentStatus })
+  @Column({
+    type: 'enum',
+    enum: PaymentStatus,
+    default: PaymentStatus.PENDING,
+  })
   status: PaymentStatus;
 
   @Column({ type: 'enum', enum: PaymentMethod })
   paymentMethod: PaymentMethod;
 
   @Column({ nullable: true })
-  paymentUrl: string ;
+  paymentUrl: string;
+
+  @Column({ nullable: true })
+  transactionId: string;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;

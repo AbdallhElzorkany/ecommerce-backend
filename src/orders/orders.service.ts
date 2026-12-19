@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -24,6 +26,8 @@ import { AuthorizationService } from '@nestjs/authorization';
 import { OrdersPolicy } from './orders.policy.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
 import { CartEntity } from '../cart/entities/cart.entity.js';
+import { PaymentsService } from '../payments/payments.service.js';
+import { PaymentMethod } from '../payments/entities/payment.entity.js';
 
 @Injectable()
 export class OrdersService {
@@ -41,14 +45,14 @@ export class OrdersService {
     private readonly addressService: AddressesService,
     private readonly dataSource: DataSource,
     private readonly authorizationService: AuthorizationService,
+    private readonly paymentsService: PaymentsService,
   ) {}
   public async checkout(user: UserEntity, checkoutDto: CheckoutDto) {
-
     const address = await this.addressService.findOne(
       checkoutDto.addressId,
       user,
     );
-    await this.dataSource.transaction(async (manager) => {
+    const order = await this.dataSource.transaction(async (manager) => {
       const cart = await manager.findOne(CartEntity, {
         where: { user: { id: user.id } },
         relations: {
@@ -56,7 +60,6 @@ export class OrdersService {
             product: true,
           },
         },
-        lock: { mode: 'pessimistic_write' },
       });
       if (!cart || cart.items.length === 0) {
         throw new BadRequestException('Cart is empty');
@@ -81,7 +84,7 @@ export class OrdersService {
           price: item.product.price,
         });
       });
-      await manager.save(OrderItemEntity, orderItems);
+      const savedOrderItems = await manager.save(OrderItemEntity, orderItems);
       // Update product stock
       const updatedProducts = await Promise.all(
         cart.items.map((item) =>
@@ -101,9 +104,22 @@ export class OrdersService {
       await manager.delete(CartItemEntity, {
         cart: { id: cart.id },
       });
+      savedOrder.items = savedOrderItems;
+      return savedOrder;
     });
+    const payment = await this.paymentsService.createPayment(
+      order,
+      checkoutDto.paymentMethod,
+      'orders',
+    );
+    if (checkoutDto.paymentMethod === PaymentMethod.CASH) {
+      return {
+        message: `Order created successfully`,
+      };
+    }
     return {
-      message: 'Order created successfully',
+      message: `Order created successfully`,
+      paymentUrl: payment.paymentUrl,
     };
   }
 
@@ -222,7 +238,7 @@ export class OrdersService {
     };
   }
 
-  private async findOrder(id: string) {
+  public async findOrder(id: string) {
     const order = await this.ordersRepository.findOne({
       where: { id },
       relations: { payment: true, items: true, shippingAddress: true },
