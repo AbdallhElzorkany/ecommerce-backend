@@ -21,10 +21,10 @@ export const authenticationModuleOptions: AuthenticationModuleAsyncOptions = {
         ttl: cfg.getOrThrow<Duration>('JWT_EXPIRATION'),
       },
       emailVerification: {
-        url: `${cfg.getOrThrow<string>('APP_URL')}/verify-email`,
+        url: `${cfg.getOrThrow<string>('FRONTEND_URL')}/verify-email`,
       },
       passwordReset: {
-        url: `${cfg.getOrThrow<string>('APP_URL')}/reset-password`,
+        url: `${cfg.getOrThrow<string>('FRONTEND_URL')}/reset-password`,
         ttl: cfg.getOrThrow<Duration>('PASSWORD_TOKEN_EXPIRATION'),
       },
     };

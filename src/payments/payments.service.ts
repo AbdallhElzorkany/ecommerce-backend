@@ -1,8 +1,7 @@
-import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { UpdatePaymentDto } from './dto/update-payment.dto.js';
 import { HttpClient, InjectHttpClient } from '@nestjs/http-client';
 import { ConfigService } from '@nestjs/config';
-import { OrdersService } from '../orders/orders.service.js';
 import { PaymentMethod, PaymentStatus } from './entities/payment.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PaymentEntity } from './entities/payment.entity.js';
@@ -15,7 +14,7 @@ export class PaymentsService {
   constructor(
     @InjectRepository(PaymentEntity)
     private readonly paymentRepository: Repository<PaymentEntity>,
-    @InjectHttpClient('paymob') private readonly paymob: HttpClient,
+    @InjectHttpClient('payments') private readonly payments: HttpClient,
     private readonly configService: ConfigService,
   ) {}
 
@@ -34,12 +33,13 @@ export class PaymentsService {
     if (paymentMethod === PaymentMethod.CASH) {
       return await this.paymentRepository.save(payment);
     }
-    const paymobSecret =
-      this.configService.getOrThrow<string>('PAYMOB_SECRET_KEY');
-    const paymobApiKey =
-      this.configService.getOrThrow<string>('PAYMOB_API_Key');
-    const paymobIntegrationId = Number(
-      this.configService.getOrThrow<string>('PAYMOB_INTEGRATION_ID')
+    const paymentSecret = this.configService.getOrThrow<string>(
+      'PAYMENTS_SECRET_KEY',
+    );
+    const paymentApiKey =
+      this.configService.getOrThrow<string>('PAYMENTS_API_Key');
+    const paymentIntegrationId = Number(
+      this.configService.getOrThrow<string>('PAYMENTS_INTEGRATION_ID'),
     );
 
     const mappedItems: IntentionItem[] = order.items.map((item) => ({
@@ -50,15 +50,15 @@ export class PaymentsService {
       image: item.product.images[0]?.imageUrl || null,
     }));
 
-    const intention = await this.paymob.post<Intention>('v1/intention', {
+    const intention = await this.payments.post<Intention>('v1/intention', {
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Token ${paymobSecret}`,
+        Authorization: `Token ${paymentSecret}`,
       },
       body: JSON.stringify({
         amount: payment.amount,
         currency: payment.currency,
-        payment_methods: [paymobIntegrationId],
+        payment_methods: [paymentIntegrationId],
         billing_data: {
           first_name: order.user.fullname.split(' ')[0],
           last_name: order.user.fullname.split(' ')[1],
@@ -66,13 +66,12 @@ export class PaymentsService {
         },
         items: mappedItems,
         special_reference: order.id,
-        notification_url:
-          'https://webhook.site/47822533-3652-46af-bfaf-20fe1f3469d9',
-        redirection_url: `${this.configService.getOrThrow<string>('APP_URL')}/${callbackRoute}`,
+        notification_url: `${this.configService.getOrThrow<string>('APP_URL')}/api/webhooks/payments`,
+        redirection_url: `${this.configService.getOrThrow<string>('FRONTEND_URL')}/${callbackRoute}`,
       }),
       retry: { attempts: 3 },
     });
-    payment.paymentUrl = `https://eg.checkout.paymob.com/?publicKey=${paymobApiKey}&clientSecret=${intention.data.client_secret}`;
+    payment.paymentUrl = `https://eg.checkout.paymob.com/?publicKey=${paymentApiKey}&clientSecret=${intention.data.client_secret}`;
     const savedPayment = await this.paymentRepository.save(payment);
     return savedPayment;
   }
