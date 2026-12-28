@@ -1,7 +1,6 @@
 import { Controller, HttpCode, Logger, Post } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
 import { ApiSecurity } from '@nestjs/swagger';
-import { SkipThrottle } from '@nestjs/throttler';
 import { IncomingWebhook, VerifyWebhook ,} from '@nestjs/webhooks';
 import { OrdersService } from '../orders/orders.service.js';
 import type { PaymentEvent } from './payment-event.interface.js';
@@ -12,7 +11,6 @@ import { DataSource } from 'typeorm';
 // delivers in bursts, from a few addresses: the per-IP limit would refuse them.
 @Public()
 @ApiSecurity({})
-@SkipThrottle()
 @Controller('webhooks/payments')
 export class PaymentsController {
   private readonly logger = new Logger(PaymentsController.name);
