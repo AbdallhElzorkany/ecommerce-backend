@@ -1,6 +1,5 @@
 import { APP_GUARD } from '@nestjs/core';
 import { Module } from '@nestjs/common';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -43,12 +42,6 @@ import { AppController } from './app.controller.js';
     IdempotencyModule.forRoot({
       scope: (req: { user?: UserEntity }) => req.user?.id,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000,
-        limit: 60,
-      },
-    ]),
     OutboxModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -92,10 +85,6 @@ import { AppController } from './app.controller.js';
     AppController,
   ],
   providers: [
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
     {
       // Messages and inbox records in your database, in a schema of their own (nest_outbox)
       provide: PostgresOutboxStore,
