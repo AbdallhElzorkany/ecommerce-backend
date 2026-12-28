@@ -1,10 +1,17 @@
 import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { ClassSerializerInterceptor, ConsoleLogger, ValidationPipe } from '@nestjs/common';
+import {
+  ClassSerializerInterceptor,
+  ConsoleLogger,
+  ValidationPipe,
+} from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { rawBody: true ,logger:new ConsoleLogger()});
+  const app = await NestFactory.create(AppModule, {
+    rawBody: true,
+    logger: new ConsoleLogger(),
+  });
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({
@@ -35,6 +42,6 @@ async function bootstrap() {
   SwaggerModule.setup(`api/swagger`, app, documentFactory, {
     jsonDocumentUrl: 'api/swagger/json',
   });
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
 }
 await bootstrap();
