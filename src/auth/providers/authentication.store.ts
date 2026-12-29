@@ -6,10 +6,13 @@ import {
   type EmailTokenStore,
   type RefreshTokenRecord,
   type RefreshTokenStore,
+  type SessionRecord,
+  type SessionStore,
 } from '@nestjs/authentication';
 import {
   DataSource,
   IsNull,
+  LessThan,
   LessThanOrEqual,
   type EntityTarget,
   type FindOptionsWhere,
@@ -19,6 +22,7 @@ import {
   RefreshTokenEntity,
   type Json,
 } from '../entities/refresh-token.entity.js';
+import { SessionEntity } from '../entities/session.entity.js';
 import { EmailTokenEntity } from '../entities/email-token.entity.js';
 /**
  * Keeps refresh tokens, email tokens in
@@ -29,7 +33,7 @@ import { EmailTokenEntity } from '../entities/email-token.entity.js';
  */
 @Injectable()
 export class AuthenticationStore
-  implements RefreshTokenStore, EmailTokenStore
+  implements RefreshTokenStore, EmailTokenStore, SessionStore
 {
   protected readonly maxPending: number = 100_000;
 
@@ -38,6 +42,7 @@ export class AuthenticationStore
     storage: AuthenticationStorage,
   ) {
     storage.registerSource({
+      sessions: this,
       refreshTokens: this,
       emailTokens: this,
     });
@@ -46,6 +51,50 @@ export class AuthenticationStore
   private get manager() {
     return this.dataSource.manager;
   }
+  // Sessions
+
+  async getSession(id: string): Promise<SessionRecord | undefined> {
+    const row = await this.manager.findOneBy(SessionEntity, { id });
+    return row ? withoutNulls(row) : undefined;
+  }
+
+  async createSession(record: SessionRecord): Promise<void> {
+    // JSON-safe: the package stores what `session.metadata` returned, as JSON.
+    const metadata = (record.metadata ?? null) as Record<string, Json> | null;
+    await this.manager.insert(SessionEntity, {
+      ...record,
+      mfa: record.mfa ?? null,
+      metadata,
+    });
+    await this.manager.delete(SessionEntity, {
+      expiresAt: LessThanOrEqual(record.createdAt),
+    });
+  }
+
+  async touchSession(id: string, lastActiveAt: Date): Promise<void> {
+    // Conditional: a session deleted by a sign-out stays deleted.
+    await this.manager.update(
+      SessionEntity,
+      { id, lastActiveAt: LessThan(lastActiveAt) },
+      { lastActiveAt },
+    );
+  }
+
+  // Whether this call deleted it: of two rotations of a session, or a rotation and a sign-out, one wins.
+  async deleteSession(id: string): Promise<boolean> {
+    const { affected } = await this.manager.delete(SessionEntity, { id });
+    return (affected ?? 0) > 0;
+  }
+
+  async listUserSessions(userId: string): Promise<SessionRecord[]> {
+    const rows = await this.manager.findBy(SessionEntity, { userId });
+    return rows.map(withoutNulls);
+  }
+
+  async deleteUserSessions(userId: string): Promise<void> {
+    await this.manager.delete(SessionEntity, { userId });
+  }
+
   // Refresh tokens
 
   async getRefreshToken(id: string): Promise<RefreshTokenRecord | undefined> {

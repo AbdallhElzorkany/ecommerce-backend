@@ -12,6 +12,7 @@ import { EmailVerificationMailer } from './providers/email-verification.mailer.j
 import { PasswordResetMailer } from './providers/password-reset.mailer.js';
 import { ConfigService } from '@nestjs/config';
 import { JwtVerifier } from '@nestjs/authentication';
+import { SessionEntity } from './entities/session.entity.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { JwtVerifier } from '@nestjs/authentication';
       UserEntity,
       RefreshTokenEntity,
       EmailTokenEntity,
+      SessionEntity,
     ]),
     UsersModule,
   ],
