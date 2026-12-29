@@ -20,7 +20,7 @@ import { ChangeRoleDto } from './dto/change-role.dto.js';
 
 @ApiSecurity('bearer')
 @Authenticate()
-@Controller('v1/users')
+@Controller('api/v1/users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 

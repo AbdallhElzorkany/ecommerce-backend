@@ -32,7 +32,7 @@ import { ApiBody, ApiConsumes, ApiSecurity } from '@nestjs/swagger';
 import { ImageUploadDto } from './dto/image-upload.dto.js';
 
 @Authenticate({ optional: true })
-@Controller('v1/products')
+@Controller('api/v1/products')
 export class ProductsImagesController {
   constructor(
     @InjectDisk('productsImages') private readonly disk: StorageDisk,

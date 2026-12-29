@@ -17,7 +17,7 @@ import { Can } from '@nestjs/authorization';
 import { ApiSecurity } from '@nestjs/swagger';
 
 @Authenticate()
-@Controller('v1/cart')
+@Controller('api/v1/cart')
 export class CartController {
   constructor(private readonly cartService: CartService) {}
 

@@ -20,7 +20,7 @@ import { ReviewsPolicy } from './reviews.policy.js';
 import { ApiSecurity } from '@nestjs/swagger';
 
 @Authenticate({ optional: true })
-@Controller('v1/reviews')
+@Controller('api/v1/reviews')
 export class ReviewsController {
   constructor(private readonly reviewsService: ReviewsService) {}
 

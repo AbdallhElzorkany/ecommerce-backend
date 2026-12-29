@@ -18,7 +18,7 @@ import { ApiSecurity } from '@nestjs/swagger';
 import { Can } from '@nestjs/authorization';
 
 @Public()
-@Controller('v1/auth')
+@Controller('api/v1/auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 

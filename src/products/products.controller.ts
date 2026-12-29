@@ -19,7 +19,7 @@ import { ApiSecurity } from '@nestjs/swagger';
 import { ProductsPolicy } from './products.policy.js';
 
 @Authenticate({ optional: true })
-@Controller('v1/products')
+@Controller('api/v1/products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 

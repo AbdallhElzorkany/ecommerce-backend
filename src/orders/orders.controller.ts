@@ -22,7 +22,7 @@ import { ApiSecurity } from '@nestjs/swagger';
 
 @ApiSecurity('bearer')
 @Authenticate()
-@Controller('v1/orders')
+@Controller('api/v1/orders')
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 

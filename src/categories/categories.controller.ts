@@ -19,7 +19,7 @@ import { ApiSecurity } from '@nestjs/swagger';
 import { CategoriesQueryDto } from './dto/categories-query.dto.js';
 
 @Authenticate({ optional: true })
-@Controller('v1/categories')
+@Controller('api/v1/categories')
 export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 

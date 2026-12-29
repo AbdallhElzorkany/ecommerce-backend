@@ -12,7 +12,6 @@ async function bootstrap() {
     rawBody: true,
     logger: new ConsoleLogger(),
   });
-  app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({
       always: true,
