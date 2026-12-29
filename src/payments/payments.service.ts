@@ -8,6 +8,7 @@ import { PaymentEntity } from './entities/payment.entity.js';
 import { Repository } from 'typeorm';
 import { Intention, IntentionItem } from './intention.interface.js';
 import { OrderEntity } from '../orders/entities/order.entity.js';
+import { ProductsImagesService } from '../products/products-images.service.js';
 
 @Injectable()
 export class PaymentsService {
@@ -16,6 +17,7 @@ export class PaymentsService {
     private readonly paymentRepository: Repository<PaymentEntity>,
     @InjectHttpClient('payments') private readonly payments: HttpClient,
     private readonly configService: ConfigService,
+    private readonly productsImagesService: ProductsImagesService,
   ) {}
 
   public async createPayment(
@@ -42,13 +44,18 @@ export class PaymentsService {
       this.configService.getOrThrow<string>('PAYMENTS_INTEGRATION_ID'),
     );
 
-    const mappedItems: IntentionItem[] = order.items.map((item) => ({
-      name: item.product.name,
-      amount: item.price * 100,
-      description: item.product.description,
-      quantity: item.quantity,
-      image: item.product.images[0]?.imageUrl || null,
-    }));
+    const mappedItems: IntentionItem[] = await Promise.all(
+      order.items.map(async (item) => ({
+        name: item.product.name,
+        amount: item.price * 100,
+        description: item.product.description,
+        quantity: item.quantity,
+        image:
+          (await this.productsImagesService.getSignedUrl(
+            item.product.images[0]?.imageKey,
+          )) || null,
+      })),
+    );
 
     const intention = await this.payments.post<Intention>('v1/intention', {
       headers: {

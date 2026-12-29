@@ -15,9 +15,6 @@ export class ProductImageEntity {
   id: string;
 
   @Column()
-  imageUrl: string;
-
-  @Column()
   imageKey: string;
 
   @CreateDateColumn({ type: 'timestamptz' })

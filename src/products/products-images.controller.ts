@@ -46,7 +46,7 @@ export class ProductsImagesController {
     type: ImageUploadDto,
   })
   @Can(ProductsImagesPolicy, 'upload')
-  @Post(':id/images')
+  @Post(':productId/images')
   @UseInterceptors(
     FileInterceptor('image', {
       storage: uploadToDisk({
@@ -58,14 +58,13 @@ export class ProductsImagesController {
     }),
   )
   upload(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('productId', ParseUUIDPipe) productId: string,
     @UploadedFile() file: StoredUpload | undefined,
   ) {
     if (!file) {
       throw new BadRequestException('Attach the image as the "image" field');
     }
-
-    return this.productsImagesService.upload(id, file.key);
+    return this.productsImagesService.upload(productId, file.key);
   }
 
   @ApiSecurity('bearer')

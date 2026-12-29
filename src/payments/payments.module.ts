@@ -7,6 +7,7 @@ import { HttpClientModule } from '@nestjs/http-client';
 import { OrdersModule } from '../orders/orders.module.js';
 import { ConfigService } from '@nestjs/config';
 import { PaymobHmacMiddleware } from './paymob-hmac.middleware.js';
+import { ProductsModule } from '../products/products.module.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { PaymobHmacMiddleware } from './paymob-hmac.middleware.js';
       }),
     }),
     forwardRef(() => OrdersModule),
+    ProductsModule
   ],
   controllers: [PaymentsController],
   providers: [PaymentsService],

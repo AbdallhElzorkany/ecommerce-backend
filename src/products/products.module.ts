@@ -15,6 +15,6 @@ import { ProductsImagesService } from './products-images.service.js';
   ],
   controllers: [ProductsController, ProductsImagesController],
   providers: [ProductsService, ProductsImagesService],
-  exports: [ProductsService],
+  exports: [ProductsService, ProductsImagesService],
 })
 export class ProductsModule {}

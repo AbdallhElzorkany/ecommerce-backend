@@ -1,6 +1,10 @@
 import {
+  BadRequestException,
   ConflictException,
+  forwardRef,
+  Inject,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto.js';
@@ -10,6 +14,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, QueryFailedError, FindManyOptions, ILike } from 'typeorm';
 import { ProductsQueryDto } from './dto/products-query.dto.js';
 import { CategoriesService } from '../categories/categories.service.js';
+import { ProductResponse } from './product-response.interface.js';
+import { ProductsImagesService } from './products-images.service.js';
 
 @Injectable()
 export class ProductsService {
@@ -17,6 +23,8 @@ export class ProductsService {
     @InjectRepository(ProductEntity)
     private readonly productsRepository: Repository<ProductEntity>,
     private readonly categoriesService: CategoriesService,
+    @Inject(forwardRef(() => ProductsImagesService))
+    private readonly productsImagesService: ProductsImagesService,
   ) {}
   /**
    * Creates a new product
@@ -73,6 +81,9 @@ export class ProductsService {
       take: limit,
     };
     const products = await this.productsRepository.find(options);
+    const mappedProducts = await Promise.all(
+      products.map((product) => this.productMapper(product)),
+    );
     const total = await this.productsRepository.count({
       where: options.where,
     });
@@ -80,7 +91,7 @@ export class ProductsService {
       total,
       page,
       totalPages: Math.ceil(total / limit),
-      products,
+      products: mappedProducts,
     };
   }
 
@@ -90,12 +101,14 @@ export class ProductsService {
    * @returns The product
    * @throws NotFoundException if the product is not found
    */
-  public async findOne(id: string) {
+  public async findOne(id: string): Promise<ProductResponse> {
     const product = await this.productsRepository.findOneBy({ id });
     if (!product) {
       throw new NotFoundException('product not found');
     }
-    return product;
+    const mappedProduct = await this.productMapper(product);
+
+    return mappedProduct;
   }
 
   /**
@@ -108,14 +121,18 @@ export class ProductsService {
    */
   public async update(id: string, updateProductDto: UpdateProductDto) {
     const { categoryId, ...productData } = updateProductDto;
-    const product = await this.findOne(id);
+    const { images, ...product } = await this.findOne(id);
     const category = categoryId
       ? await this.categoriesService.findOne(categoryId)
       : undefined;
+    if (categoryId && !category) {
+      throw new BadRequestException('Category with this categoryId not found');
+    }
     try {
-      Object.assign(product, productData);
+      Object.assign(product, { ...productData, category });
       const updatedProduct = await this.productsRepository.save(product);
-      return updatedProduct;
+      const mappedProduct = await this.productMapper(updatedProduct);
+      return mappedProduct;
     } catch (error) {
       if (
         error instanceof QueryFailedError &&
@@ -135,10 +152,14 @@ export class ProductsService {
    * @throws InternalServerErrorException if the product could not be removed
    */
   public async remove(id: string) {
-    const product = await this.findOne(id);
-    const result = await this.productsRepository.remove(product);
-
-    return result;
+    await this.findOne(id);
+    const result = await this.productsRepository.delete({ id });
+    if (result.affected === 0) {
+      throw new InternalServerErrorException('product could not be removed');
+    }
+    return {
+      message: 'Product removed successfully',
+    };
   }
 
   public async findBySlug(slug: string) {
@@ -146,6 +167,21 @@ export class ProductsService {
     if (!product) {
       throw new NotFoundException('product not found');
     }
-    return product;
+    const mappedProduct = await this.productMapper(product);
+    return mappedProduct;
+  }
+
+  public async productMapper(
+    product: ProductEntity,
+  ): Promise<ProductResponse> {
+    return {
+      ...product,
+      images: await Promise.all(
+        product.images.map(
+          async (image) =>
+            await this.productsImagesService.getSignedUrl(image.imageKey),
+        ),
+      ),
+    };
   }
 }

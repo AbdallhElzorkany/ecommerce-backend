@@ -12,6 +12,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { ProductsService } from '../products/products.service.js';
 import { CartItemEntity } from './entities/cart-item.entity.js';
+import { ProductsImagesService } from '../products/products-images.service.js';
+import { CartResponse, CartItemResponse } from './cart-response.interface.js';
 
 @Injectable()
 export class CartService {
@@ -21,23 +23,49 @@ export class CartService {
     @InjectRepository(CartItemEntity)
     private readonly cartItemsRepository: Repository<CartItemEntity>,
     private readonly productsService: ProductsService,
+    private readonly productsImagesService: ProductsImagesService,
   ) {}
   /**
    * Finds or creates a cart for the given user
    * @param user The user entity
    * @returns The cart entity
    */
-  public async findOrCreateCart(user: UserEntity) {
+  public async findOrCreateCart(user: UserEntity): Promise<CartResponse> {
     const cart = await this.cartsRepository.findOne({
       where: { user: { id: user.id } },
     });
+
     if (!cart) {
       const newCart = this.cartsRepository.create({ user, items: [] });
-      const { user: _, ...savedCart } =
-        await this.cartsRepository.save(newCart);
-      return savedCart;
+      const savedCart = await this.cartsRepository.save(newCart);
+
+      return {
+        id: savedCart.id,
+        items: [],
+      };
     }
-    return cart;
+    const items = await Promise.all(
+      cart.items.map(async (item) => {
+        return {
+          ...item,
+          product: {
+            ...item.product,
+            images:
+              item.product.images.length > 0
+                ? await Promise.all(
+                    item.product.images.map(
+                      async (image) =>
+                        await this.productsImagesService.getSignedUrl(
+                          image.imageKey,
+                        ),
+                    ),
+                  )
+                : [],
+          },
+        };
+      }),
+    );
+    return { id: cart.id, items };
   }
 
   /**
@@ -46,7 +74,10 @@ export class CartService {
    * @param productId The product ID to add
    * @returns The updated cart
    */
-  public async addToCart(User: UserEntity, { productId }: AddToCartDto) {
+  public async addToCart(
+    User: UserEntity,
+    { productId }: AddToCartDto,
+  ): Promise<CartResponse> {
     const product = await this.productsService.findOne(productId);
     const cart = await this.findOrCreateCart(User);
     const item = await this.cartItemsRepository.findOne({
@@ -116,7 +147,7 @@ export class CartService {
   public async updateCart(
     User: UserEntity,
     { itemId, quantity }: UpdateCartDto,
-  ) {
+  ): Promise<CartResponse> {
     const cart = await this.findCart(User);
     const item = await this.cartItemsRepository.findOne({
       where: { cart: { id: cart.id }, id: itemId },
@@ -146,7 +177,7 @@ export class CartService {
    * @param User The user entity
    * @returns The updated cart
    */
-  public async clearCart(User: UserEntity) {
+  public async clearCart(User: UserEntity): Promise<CartResponse> {
     const cart = await this.findCart(User);
     if (cart.items.length === 0) {
       throw new BadRequestException('Cart is already empty');
@@ -166,13 +197,37 @@ export class CartService {
    * @param user The user entity
    * @returns The cart
    */
-  public async findCart(user: UserEntity) {
+  public async findCart(user: UserEntity): Promise<CartResponse> {
     const cart = await this.cartsRepository.findOne({
       where: { user: { id: user.id } },
     });
     if (!cart) {
       throw new NotFoundException('Cart not found');
     }
-    return cart;
+    const items: CartItemResponse[] = await Promise.all(
+      cart.items.map(async (item) => {
+        return {
+          ...item,
+          product: {
+            ...item.product,
+            images:
+              item.product.images.length > 0
+                ? await Promise.all(
+                    item.product.images.map(
+                      async (image) =>
+                        await this.productsImagesService.getSignedUrl(
+                          image.imageKey,
+                        ),
+                    ),
+                  )
+                : [],
+          },
+        };
+      }),
+    );
+
+    return { ...cart, items };
   }
 }
+
+

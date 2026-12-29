@@ -1,6 +1,6 @@
 import { Policy, PolicyBefore } from '@nestjs/authorization';
 import { UserEntity, UserRole } from '../users/entities/user.entity.js';
-import { OrderEntity } from './entities/order.entity.js';
+import { OrderResponse } from './order-response.interface.js';
 
 @Policy()
 export class OrdersPolicy implements PolicyBefore<UserEntity> {
@@ -14,7 +14,7 @@ export class OrdersPolicy implements PolicyBefore<UserEntity> {
     return !!user;
   }
 
-  view(user: UserEntity | null, order: OrderEntity) {
+  view(user: UserEntity | null, order: OrderResponse) {
     return user?.id === order.userId;
   }
 

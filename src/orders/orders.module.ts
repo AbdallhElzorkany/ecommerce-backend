@@ -1,4 +1,4 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { OrdersService } from './orders.service.js';
 import { OrdersController } from './orders.controller.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -9,6 +9,7 @@ import { AddressesModule } from '../addresses/addresses.module.js';
 import { IdempotencyKeyEntity } from './entities/idempotency-key.entity.js';
 import { TypeOrmIdempotencyStore } from './providers/idempotency.store.js';
 import { PaymentsModule } from '../payments/payments.module.js';
+import { ProductsModule } from '../products/products.module.js';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { PaymentsModule } from '../payments/payments.module.js';
     CartModule,
     AddressesModule,
     PaymentsModule,
+    ProductsModule,
   ],
   controllers: [OrdersController],
   providers: [OrdersService, TypeOrmIdempotencyStore],

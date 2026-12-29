@@ -28,6 +28,8 @@ import { UpdateOrderDto } from './dto/update-order.dto.js';
 import { CartEntity } from '../cart/entities/cart.entity.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { PaymentMethod } from '../payments/entities/payment.entity.js';
+import { ProductsService } from '../products/products.service.js';
+import { OrderResponse } from './order-response.interface.js';
 
 @Injectable()
 export class OrdersService {
@@ -46,6 +48,7 @@ export class OrdersService {
     private readonly dataSource: DataSource,
     private readonly authorizationService: AuthorizationService,
     private readonly paymentsService: PaymentsService,
+    private readonly productsService: ProductsService,
   ) {}
   public async checkout(user: UserEntity, checkoutDto: CheckoutDto) {
     const address = await this.addressService.findOne(
@@ -142,23 +145,40 @@ export class OrdersService {
         ...(status ? { status } : {}),
         ...(userId ? { user: { id: userId } } : {}),
       },
+      relations: {
+        payment: true,
+        shippingAddress: true,
+        user: true,
+        items: {
+          product: {
+            images: true,
+          },
+        },
+      },
     };
     const orders = await this.ordersRepository.find(options);
+    const mappedOrders = await Promise.all(
+      orders.map(async (order) =>await this.orderMapper(order)),
+    );
     const total = await this.ordersRepository.count({
       where: options.where,
     });
-    return { total, totalPages: Math.ceil(total / limit), page, orders };
+    return { total, totalPages: Math.ceil(total / limit), page, orders: mappedOrders };
   }
 
   public async findMyOrders(user: UserEntity) {
     const orders = await this.ordersRepository.find({
       where: { user: { id: user.id } },
-      relations: { payment: true, items: true },
+      relations: { payment: true, shippingAddress: true, items: { product: { images: true } } },
     });
-    return orders;
+    
+    const mappedOrders = await Promise.all(
+      orders.map(async (order) =>await this.orderMapper(order)),
+    );
+    return mappedOrders;
   }
 
-  public async findOne(id: string, user: UserEntity) {
+  public async findOne(id: string, user: UserEntity): Promise<OrderResponse> {
     const order = await this.findOrder(id);
     await this.authorizationService.authorize(
       OrdersPolicy,
@@ -166,11 +186,15 @@ export class OrdersService {
       user,
       order,
     );
+
     return order;
   }
 
-  public async update(id: string, dto: UpdateOrderDto) {
-    const order = await this.findOrder(id);
+  public async update(
+    id: string,
+    dto: UpdateOrderDto,
+  ): Promise<{ message: string; order: OrderResponse }> {
+    const { items, ...order } = await this.findOrder(id);
     if (
       order.status === OrderStatus.DELIVERED ||
       order.status === OrderStatus.CANCELLED
@@ -196,11 +220,14 @@ export class OrdersService {
     const savedOrder = await this.ordersRepository.save(order);
     return {
       message: 'Order has been updated successfully',
-      order: savedOrder,
+      order: { ...savedOrder, items },
     };
   }
 
-  public async cancel(id: string) {
+  public async cancel(id: string): Promise<{
+    message: string;
+    order: OrderResponse;
+  }> {
     const order = await this.findOrder(id);
     if (
       order.status === OrderStatus.CANCELLED ||
@@ -238,14 +265,31 @@ export class OrdersService {
     };
   }
 
-  public async findOrder(id: string) {
+  public async findOrder(id: string): Promise<OrderResponse> {
     const order = await this.ordersRepository.findOne({
       where: { id },
-      relations: { payment: true, items: true, shippingAddress: true },
+      relations: {
+        payment: true,
+        items: { product: { images: true } },
+        shippingAddress: true,
+      },
     });
     if (!order) {
       throw new NotFoundException('Order not found');
     }
-    return order;
+    const mappedOrder = await this.orderMapper(order);
+    return mappedOrder;
+  }
+
+  public async orderMapper(order: OrderEntity): Promise<OrderResponse> {
+    return {
+      ...order,
+      items: await Promise.all(
+        order.items.map(async (item) => ({
+          ...item,
+          product: await this.productsService.productMapper(item.product),
+        })),
+      ),
+    };
   }
 }

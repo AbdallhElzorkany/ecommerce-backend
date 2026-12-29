@@ -39,7 +39,8 @@ export class ReviewsService {
    */
   public async create(user: UserEntity, createReviewDto: CreateReviewDto) {
     const { productId, ...reviewDto } = createReviewDto;
-    const product = await this.productsService.findOne(productId);
+    const { images, ...product } =
+      await this.productsService.findOne(productId);
     try {
       const review = this.reviewsRepository.create({
         ...reviewDto,

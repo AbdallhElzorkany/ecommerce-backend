@@ -7,6 +7,7 @@ import {
   Min,
   Length,
   Matches,
+  IsUUID,
 } from 'class-validator';
 
 export class CreateProductDto {
@@ -48,6 +49,6 @@ export class CreateProductDto {
 
   @ApiProperty({ description: 'Product category ID' })
   @IsNotEmpty()
-  @IsString()
+  @IsUUID()
   categoryId: string;
 }
