@@ -11,7 +11,7 @@ import { DataSource } from 'typeorm';
 // delivers in bursts, from a few addresses: the per-IP limit would refuse them.
 @Public()
 @ApiSecurity({})
-@Controller('webhooks/payments')
+@Controller('api/payments/webhook')
 export class PaymentsController {
   private readonly logger = new Logger(PaymentsController.name);
 

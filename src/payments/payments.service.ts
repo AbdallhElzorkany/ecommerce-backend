@@ -73,7 +73,7 @@ export class PaymentsService {
         },
         items: mappedItems,
         special_reference: order.id,
-        notification_url: `${this.configService.getOrThrow<string>('APP_URL')}/api/webhooks/payments`,
+        notification_url: `${this.configService.getOrThrow<string>('APP_URL')}/api/payments/webhook`,
         redirection_url: `${this.configService.getOrThrow<string>('FRONTEND_URL')}/${callbackRoute}`,
       }),
       retry: { attempts: 3 },

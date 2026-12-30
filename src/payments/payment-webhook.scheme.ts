@@ -39,7 +39,7 @@ export class PaymobWebhookScheme extends WebhookSignatureScheme {
     keys: readonly Buffer[],
   ): WebhookSignatureCheck {
     console.log('request', request);
-    const body = request.rawBody.toString('utf8');
+    const body = request.rawBody.toString();
     const data = JSON.parse(body) as PaymentEvent;
     const obj = data.obj;
     const str = this.HMAC_FIELDS.map((f) =>
