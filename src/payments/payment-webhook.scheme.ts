@@ -86,7 +86,8 @@ export class PaymobWebhookScheme extends WebhookSignatureScheme {
     payload: PaymentEvent,
     headers: WebhookHeaders,
   ): string | undefined {
-    return payload.obj.id.toString();
+    const { obj } = payload;
+    return `${obj.id}:${obj.is_voided}:${obj.is_refunded}:${obj.order?.payment_status}:${obj.order?.merchant_order_id}`;
   }
 
   readPath(obj: PaymentEvent['obj'], path: string) {

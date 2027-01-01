@@ -20,6 +20,7 @@ export interface PaymentEvent {
       id: number;
       created_at: string;
       delivery_needed: boolean;
+      payment_status: string;
       merchant: {
         id: number;
         created_at: string;
