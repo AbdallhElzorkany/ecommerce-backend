@@ -38,9 +38,17 @@ export class PaymobWebhookScheme extends WebhookSignatureScheme {
     request: WebhookSignedRequest,
     keys: readonly Buffer[],
   ): WebhookSignatureCheck {
-    console.log('request', request);
     const body = request.rawBody.toString();
+    console.log('headers', request.headers);
+    console.log('body', body);
     const data = JSON.parse(body) as PaymentEvent;
+    if (!data) {
+      return {
+        valid: false,
+        reason: 'invalid-payload',
+        detail: 'Payload is not a valid object',
+      };
+    }
     const obj = data.obj;
     const str = this.HMAC_FIELDS.map((f) =>
       this.hmacValue(this.readPath(obj, f)),
@@ -48,8 +56,20 @@ export class PaymobWebhookScheme extends WebhookSignatureScheme {
     const digest = createHmac('sha512', keys[0]).update(str).digest('hex');
     const expected = Buffer.from(digest, 'hex');
     const hmac = request.headers['x-paymob-hmac'];
+    if (
+      !hmac ||
+      (Array.isArray(hmac) && hmac.length === 0) ||
+      hmac === '' ||
+      hmac === undefined
+    ) {
+      return {
+        valid: false,
+        reason: 'missing-header',
+        detail: 'Missing x-paymob-hmac header',
+      };
+    }
     const received = Buffer.from(
-      String(Array.isArray(hmac) ? hmac[0] : hmac ?? ''),
+      String(Array.isArray(hmac) ? hmac[0] : (hmac ?? '')),
       'hex',
     );
     if (WebhookSignatureScheme.matches(expected, [received])) {

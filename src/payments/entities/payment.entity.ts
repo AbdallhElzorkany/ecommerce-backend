@@ -16,9 +16,9 @@ export enum PaymentMethod {
 }
 
 export enum PaymentStatus {
-  INTENDED = 'intended',
+  UNPAID = 'unpaid',
   PENDING = 'pending',
-  COMPLETED = 'completed',
+  PAID = 'paid',
   FAILED = 'failed',
 }
 
@@ -43,7 +43,7 @@ export class PaymentEntity {
   @Column({
     type: 'enum',
     enum: PaymentStatus,
-    default: PaymentStatus.PENDING,
+    default: PaymentStatus.UNPAID,
   })
   status: PaymentStatus;
 

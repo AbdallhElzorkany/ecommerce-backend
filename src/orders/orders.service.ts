@@ -27,7 +27,10 @@ import { OrdersPolicy } from './orders.policy.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
 import { CartEntity } from '../cart/entities/cart.entity.js';
 import { PaymentsService } from '../payments/payments.service.js';
-import { PaymentMethod } from '../payments/entities/payment.entity.js';
+import {
+  PaymentMethod,
+  PaymentStatus,
+} from '../payments/entities/payment.entity.js';
 import { ProductsService } from '../products/products.service.js';
 import { OrderResponse } from './order-response.interface.js';
 
@@ -55,7 +58,7 @@ export class OrdersService {
       checkoutDto.addressId,
       user,
     );
-    const order = await this.dataSource.transaction(async (manager) => {
+    const paymentUrl = await this.dataSource.transaction(async (manager) => {
       const cart = await manager.findOne(CartEntity, {
         where: { user: { id: user.id } },
         relations: {
@@ -108,13 +111,14 @@ export class OrdersService {
         cart: { id: cart.id },
       });
       savedOrder.items = savedOrderItems;
-      return savedOrder;
+      const payment = await this.paymentsService.createPayment(
+        order,
+        checkoutDto.paymentMethod,
+        'orders',
+      );
+      return payment.paymentUrl;
     });
-    const payment = await this.paymentsService.createPayment(
-      order,
-      checkoutDto.paymentMethod,
-      'orders',
-    );
+
     if (checkoutDto.paymentMethod === PaymentMethod.CASH) {
       return {
         message: `Order created successfully`,
@@ -122,7 +126,7 @@ export class OrdersService {
     }
     return {
       message: `Order created successfully`,
-      paymentUrl: payment.paymentUrl,
+      paymentUrl,
     };
   }
 
@@ -158,22 +162,31 @@ export class OrdersService {
     };
     const orders = await this.ordersRepository.find(options);
     const mappedOrders = await Promise.all(
-      orders.map(async (order) =>await this.orderMapper(order)),
+      orders.map(async (order) => await this.orderMapper(order)),
     );
     const total = await this.ordersRepository.count({
       where: options.where,
     });
-    return { total, totalPages: Math.ceil(total / limit), page, orders: mappedOrders };
+    return {
+      total,
+      totalPages: Math.ceil(total / limit),
+      page,
+      orders: mappedOrders,
+    };
   }
 
   public async findMyOrders(user: UserEntity) {
     const orders = await this.ordersRepository.find({
       where: { user: { id: user.id } },
-      relations: { payment: true, shippingAddress: true, items: { product: { images: true } } },
+      relations: {
+        payment: true,
+        shippingAddress: true,
+        items: { product: { images: true } },
+      },
     });
-    
+
     const mappedOrders = await Promise.all(
-      orders.map(async (order) =>await this.orderMapper(order)),
+      orders.map(async (order) => await this.orderMapper(order)),
     );
     return mappedOrders;
   }
@@ -231,7 +244,8 @@ export class OrdersService {
     const order = await this.findOrder(id);
     if (
       order.status === OrderStatus.CANCELLED ||
-      order.status === OrderStatus.DELIVERED
+      order.status === OrderStatus.DELIVERED ||
+      order.payment?.status === PaymentStatus.PAID
     ) {
       throw new BadRequestException(
         `Order is already ${order.status === OrderStatus.CANCELLED ? 'cancelled' : 'delivered'} and cannot be cancelled`,

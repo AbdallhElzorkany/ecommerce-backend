@@ -9,6 +9,8 @@ import { Repository } from 'typeorm';
 import { Intention, IntentionItem } from './intention.interface.js';
 import { OrderEntity } from '../orders/entities/order.entity.js';
 import { ProductsImagesService } from '../products/products-images.service.js';
+import { IncomingWebhook } from '@nestjs/webhooks';
+import { PaymentEvent } from './payment-event.interface.js';
 
 @Injectable()
 export class PaymentsService {
@@ -30,7 +32,6 @@ export class PaymentsService {
       amount: order.totalAmount * 100,
       currency: 'EGP',
       paymentMethod,
-      status: PaymentStatus.PENDING,
     });
     if (paymentMethod === PaymentMethod.CASH) {
       return await this.paymentRepository.save(payment);
@@ -73,7 +74,8 @@ export class PaymentsService {
         },
         items: mappedItems,
         special_reference: order.id,
-        notification_url: `${this.configService.getOrThrow<string>('APP_URL')}/api/payments/webhook`,
+        expiration: 3600,
+        notification_url: `${this.configService.getOrThrow<string>('APP_URL')}/api/v1/payments/webhook`,
         redirection_url: `${this.configService.getOrThrow<string>('FRONTEND_URL')}/${callbackRoute}`,
       }),
       retry: { attempts: 3 },
@@ -83,19 +85,7 @@ export class PaymentsService {
     return savedPayment;
   }
 
-  findAll() {
-    return `This action returns all payments`;
-  }
-
-  findOne(id: number) {
-    return `This action returns a #${id} payment`;
-  }
-
-  update(id: number, updatePaymentDto: UpdatePaymentDto) {
-    return `This action updates a #${id} payment`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} payment`;
+  public async handleWebhook(webhook: IncomingWebhook<PaymentEvent>) {
+    
   }
 }
