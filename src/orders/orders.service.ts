@@ -58,7 +58,7 @@ export class OrdersService {
       checkoutDto.addressId,
       user,
     );
-    const paymentUrl = await this.dataSource.transaction(async (manager) => {
+    const order = await this.dataSource.transaction(async (manager) => {
       const cart = await manager.findOne(CartEntity, {
         where: { user: { id: user.id } },
         relations: {
@@ -111,22 +111,23 @@ export class OrdersService {
         cart: { id: cart.id },
       });
       savedOrder.items = savedOrderItems;
-      const payment = await this.paymentsService.createPayment(
-        order,
-        checkoutDto.paymentMethod,
-        'orders',
-      );
-      return payment.paymentUrl;
-    });
 
+      return savedOrder;
+    });
+    const payment = await this.paymentsService.createPayment(
+      order,
+      checkoutDto.paymentMethod,
+      'orders',
+    );
     if (checkoutDto.paymentMethod === PaymentMethod.CASH) {
       return {
         message: `Order created successfully`,
       };
     }
+
     return {
       message: `Order created successfully`,
-      paymentUrl,
+      paymentUrl: payment.paymentUrl,
     };
   }
 
