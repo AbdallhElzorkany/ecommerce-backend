@@ -39,7 +39,7 @@ export class PaymentsService {
       'PAYMENTS_SECRET_KEY',
     );
     const paymentApiKey =
-      this.configService.getOrThrow('PAYMENTS_API_Key');
+      this.configService.getOrThrow<string>('PAYMENTS_API_KEY');
     const paymentIntegrationId = Number(
       this.configService.getOrThrow<string>('PAYMENTS_INTEGRATION_ID'),
     );
