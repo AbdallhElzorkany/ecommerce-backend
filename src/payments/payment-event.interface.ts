@@ -1,4 +1,4 @@
-import { IntentionItem } from "./intention.interface.js";
+import { IntentionItem } from './intention.interface.js';
 
 export interface PaymentEvent {
   type: string;

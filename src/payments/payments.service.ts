@@ -5,7 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { PaymentMethod, PaymentStatus } from './entities/payment.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PaymentEntity } from './entities/payment.entity.js';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Intention, IntentionItem } from './intention.interface.js';
 import { OrderEntity } from '../orders/entities/order.entity.js';
 import { ProductsImagesService } from '../products/products-images.service.js';
@@ -20,6 +20,7 @@ export class PaymentsService {
     @InjectHttpClient('payments') private readonly payments: HttpClient,
     private readonly configService: ConfigService,
     private readonly productsImagesService: ProductsImagesService,
+    private readonly dataSource: DataSource,
   ) {}
 
   public async createPayment(
@@ -80,12 +81,13 @@ export class PaymentsService {
       }),
       retry: { attempts: 3 },
     });
-    payment.paymentUrl = `https://eg.checkout.paymob.com/?publicKey=${paymentApiKey}&clientSecret=${intention.data.client_secret}`;
-    const savedPayment = await this.paymentRepository.save(payment);
-    return savedPayment;
+    await this.paymentRepository.save(payment);
+    const paymentUrl = `https://eg.checkout.paymob.com/?publicKey=${paymentApiKey}&clientSecret=${intention.data.client_secret}`;
+
+    return  paymentUrl ;
   }
 
   public async handleWebhook(webhook: IncomingWebhook<PaymentEvent>) {
-    
+    console.log('Webhook received:', JSON.stringify(webhook));
   }
 }

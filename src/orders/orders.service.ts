@@ -127,7 +127,7 @@ export class OrdersService {
 
     return {
       message: `Order created successfully`,
-      paymentUrl: payment.paymentUrl,
+      paymentUrl: payment,
     };
   }
 
@@ -245,12 +245,17 @@ export class OrdersService {
     const order = await this.findOrder(id);
     if (
       order.status === OrderStatus.CANCELLED ||
-      order.status === OrderStatus.DELIVERED ||
-      order.payment?.status === PaymentStatus.PAID
+      order.status === OrderStatus.DELIVERED
     ) {
       throw new BadRequestException(
         `Order is already ${order.status === OrderStatus.CANCELLED ? 'cancelled' : 'delivered'} and cannot be cancelled`,
       );
+    }
+    if (
+      order.payment?.status === PaymentStatus.PAID &&
+      order.payment?.paymentMethod === PaymentMethod.ONLINE
+    ) {
+      throw new BadRequestException('Order is already paid and cannot be cancelled');
     }
     await this.dataSource.transaction(async (manager) => {
       const result = await manager.update(

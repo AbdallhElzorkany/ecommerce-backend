@@ -51,9 +51,6 @@ export class PaymentEntity {
   paymentMethod: PaymentMethod;
 
   @Column({ nullable: true })
-  paymentUrl: string;
-
-  @Column({ nullable: true })
   transactionId: string;
 
   @CreateDateColumn({ type: 'timestamptz' })
